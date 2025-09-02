@@ -64,7 +64,7 @@ return [
     */
 
     'logo' => '<b>Tarbiyah</b>DPT',
-    'logo_img' => 'vendor/adminlte/dist/img/MEMA.pdf',
+    'logo_img' => 'vendor/adminlte/dist/img/MEMA.webp',
     'logo_img_class' => 'brand-image img-circle elevation-5',
     'logo_img_xl' => null,
     'logo_img_xl_class' => 'brand-image-xl',
@@ -86,7 +86,7 @@ return [
     'auth_logo' => [
         'enabled' => false,
         'img' => [
-            'path' => 'vendor/adminlte/dist/img/MEMA.png',
+            'path' => 'vendor/adminlte/dist/img/MEMA.webp',
             'alt' => 'Auth Logo',
             'class' => '',
             'width' => 100,
@@ -110,15 +110,8 @@ return [
     */
 
     'preloader' => [
-        'enabled' => true,
-        'mode' => 'fullscreen',
-        'img' => [
-            'path' => 'vendor/adminlte/dist/img/MEMA.png',
-            'alt' => 'AdminLTE Preloader Image',
-            'effect' => 'animation__shake',
-            'width' => 500,
-            'height' => 500,
-        ],
+        'enabled' => false,
+       
     ],
 
     /*
