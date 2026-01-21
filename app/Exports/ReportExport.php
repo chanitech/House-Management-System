@@ -37,13 +37,14 @@ class ReportExport implements FromView
             $dateRange = [$from . ' 00:00:00', $to . ' 23:59:59'];
         }
 
+        // Collect only students who have points in the date range
         $query = Point::query();
         if ($dateRange) {
             $query->whereBetween('created_at', $dateRange);
         }
-
         $studentIds = $query->pluck('user_id')->unique();
 
+        // Top Positive Students
         $topStudents = User::whereIn('id', $studentIds)
             ->with('house')
             ->withSum(['points' => function ($q) use ($dateRange) {
@@ -53,19 +54,20 @@ class ReportExport implements FromView
             ->take(20)
             ->get();
 
+        // Top Negative Students
         $topNegativeStudents = User::whereIn('id', $studentIds)
             ->with('house')
-            ->withAggregate(['points as negative_points_sum' => function ($q) use ($dateRange) {
-                $q->select(DB::raw('COALESCE(SUM(points), 0)'))
-                  ->where('type', 'negative');
+            ->withSum(['points as negative_points_sum' => function ($q) use ($dateRange) {
+                $q->where('type', 'negative'); // assuming 'type' column marks negative
                 if ($dateRange) {
                     $q->whereBetween('created_at', $dateRange);
                 }
-            }], null)
-            ->orderBy('negative_points_sum', 'asc')
+            }], 'points')
+            ->orderBy('negative_points_sum', 'asc') // lowest first (more negative)
             ->take(10)
             ->get();
 
+        // House Rankings
         $houses = House::with(['students' => function ($q) use ($dateRange) {
             $q->withSum(['points' => function ($p) use ($dateRange) {
                 if ($dateRange) $p->whereBetween('created_at', $dateRange);
@@ -83,7 +85,10 @@ class ReportExport implements FromView
         return view('reports.export-excel', [
             'topStudents' => $topStudents,
             'topNegativeStudents' => $topNegativeStudents,
-            'topHouses' => $houses->sortByDesc('total_points'),
+            'topHouses' => $houses->sortByDesc('total_points')->values(),
+            'filter' => $filter,
+            'from' => $from,
+            'to' => $to,
         ]);
     }
 }

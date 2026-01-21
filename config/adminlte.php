@@ -315,6 +315,15 @@ return [
             'icon' => 'fas fa-fw fa-users',
             'can'  => 'isAdmin', // Only show for admins
         ],
+
+        // 👉 Add student list here
+        [
+        'text' => 'Student List',
+        'url'  => 'students',
+        'icon' => 'fas fa-user-graduate',
+        'can'  => 'isAdmin', // Only show for admins
+        
+        ],
     
             
         [

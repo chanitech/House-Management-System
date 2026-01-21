@@ -8,6 +8,9 @@ use App\Models\Classroom;
 use App\Models\House;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Session;
+use Maatwebsite\Excel\Facades\Excel;
+use Barryvdh\DomPDF\Facade\Pdf;
+use App\Exports\StudentBehaviourExport; // We'll create this class
 
 class UserController extends Controller
 {
@@ -19,6 +22,7 @@ class UserController extends Controller
         $users = User::with(['classroom', 'house'])->get();
         return view('users.index', compact('users'));
     }
+
 
     /**
      * Show the form for creating a new resource.
@@ -36,21 +40,13 @@ class UserController extends Controller
     return view('students.index', compact('classrooms'));
     }
 
-public function studentsInClass($id)
+    public function studentsInClass($id)
     {
     $classroom = Classroom::with(['students.house'])->findOrFail($id);
     return view('students.list', compact('classroom'));
     }
 
-public function studentProfile($id)
-    {
-    $student = User::with(['classroom', 'house', 'points'])->where('role', 'student')->findOrFail($id);
-
-    $positivePoints = $student->points()->where('type', 'positive')->get();
-    $negativePoints = $student->points()->where('type', 'negative')->get();
-
-    return view('students.profile', compact('student', 'positivePoints', 'negativePoints'));
-    }
+   
 
 
     /**
@@ -137,4 +133,118 @@ public function studentProfile($id)
             return redirect()->back()->with('error', 'Failed to delete user: ' . $e->getMessage());
         }
     }
+
+
+    public function studentList()
+{
+    // get only users with role = student
+    $students = User::where('role', 'student')->with(['classroom', 'house'])->get();
+
+    return view('students.index', compact('students'));
+}
+
+
+// Show student profile with points
+    public function studentProfile($id)
+    {
+        $student = User::with(['classroom', 'house', 'points'])
+            ->where('role', 'student')
+            ->findOrFail($id);
+
+        $positivePoints = $student->points()->where('type', 'positive')->get();
+        $negativePoints = $student->points()->where('type', 'negative')->get();
+
+        return view('students.profile', compact('student', 'positivePoints', 'negativePoints'));
+    }
+
+    // Generate student behaviour report (HTML view)
+    public function studentReport(Request $request, $id)
+    {
+        $student = User::with(['classroom', 'house', 'points'])
+            ->where('role', 'student')
+            ->findOrFail($id);
+
+        $pointsQuery = $student->points();
+
+        // Apply filters
+        if ($request->filter) {
+            if ($request->filter === 'week') {
+                $pointsQuery->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
+            } elseif ($request->filter === 'month') {
+                $pointsQuery->whereMonth('created_at', now()->month)
+                            ->whereYear('created_at', now()->year);
+            } elseif ($request->filter === 'year') {
+                $pointsQuery->whereYear('created_at', now()->year);
+            }
+        }
+
+        if ($request->from && $request->to) {
+            $pointsQuery->whereBetween('created_at', [$request->from, $request->to]);
+        }
+
+        $points = $pointsQuery->get();
+        $positivePoints = $points->where('type', 'positive');
+        $negativePoints = $points->where('type', 'negative');
+
+        $totalPositive = $positivePoints->sum('points');
+        $totalNegative = $negativePoints->sum('points');
+
+        return view('students.report', compact(
+            'student',
+            'positivePoints',
+            'negativePoints',
+            'totalPositive',
+            'totalNegative'
+        ));
+    }
+
+    public function exportStudentPDF(Request $request, $id)
+{
+    $student = User::with(['classroom', 'house', 'points'])->findOrFail($id);
+
+    $pointsQuery = $student->points();
+
+    // Apply same filters as the report
+    if ($request->filter) {
+        if ($request->filter === 'week') {
+            $pointsQuery->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
+        } elseif ($request->filter === 'month') {
+            $pointsQuery->whereMonth('created_at', now()->month)
+                        ->whereYear('created_at', now()->year);
+        } elseif ($request->filter === 'year') {
+            $pointsQuery->whereYear('created_at', now()->year);
+        }
+    }
+
+    if ($request->from && $request->to) {
+        $pointsQuery->whereBetween('created_at', [$request->from, $request->to]);
+    }
+
+    $points = $pointsQuery->get();
+    $positivePoints = $points->where('type', 'positive');
+    $negativePoints = $points->where('type', 'negative');
+
+    $totalPositive = $positivePoints->sum('points');
+    $totalNegative = $negativePoints->sum('points');
+
+    $pdf = Pdf::loadView('students.report_pdf', compact(
+        'student',
+        'positivePoints',
+        'negativePoints',
+        'totalPositive',
+        'totalNegative'
+    ));
+
+    return $pdf->download($student->name . '_Behaviour_Report.pdf');
+}
+
+
+    // Export student behaviour to Excel (optional)
+    public function exportStudentExcel(Request $request, $id)
+    {
+        return Excel::download(new StudentBehaviourExport($id, $request->all()), 'student_behaviour_report.xlsx');
+    }
+
+
+
 }

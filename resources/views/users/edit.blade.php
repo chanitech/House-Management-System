@@ -24,6 +24,21 @@
                 </div>
 
                 <div class="form-group">
+                    <label>House:</label>
+                    <select name="house_id" class="form-control">
+                        <option value="">-- Select House --</option>
+                
+                        @foreach ($houses as $house)
+                            <option value="{{ $house->id }}"
+                                {{ $user->house_id == $house->id ? 'selected' : '' }}>
+                                {{ $house->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                
+
+                <div class="form-group">
                     <label>Role:</label>
                     <select name="role" class="form-control">
                         <option value="student" {{ $user->role == 'student' ? 'selected' : '' }}>Student</option>
