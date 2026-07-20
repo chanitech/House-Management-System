@@ -111,7 +111,35 @@ php artisan view:clear
 php artisan cache:clear
 ```
 
-## 8. Read the actual error
+## 8. Issues confirmed from the production log (a.kass.ac.tz)
+
+These exact errors were seen in `storage/logs/laravel.log` on the server:
+
+- **`Class "Laravel\Pail\PailServiceProvider" not found`** — the server has a
+  stale `bootstrap/cache/packages.php` generated on a machine where dev
+  dependencies were installed. After every deploy run:
+
+  ```bash
+  rm -f bootstrap/cache/packages.php bootstrap/cache/services.php bootstrap/cache/config.php
+  composer install --no-dev --optimize-autoloader   # regenerates the package cache
+  ```
+
+- **`Class "PDO\Mysql" not found` in `config/database.php`** — fixed in this
+  repo (the `PDO\Mysql` class only exists on PHP 8.4+); pull the latest code.
+
+- **`Unknown column 'remember_token'`** on login — fixed in this repo; run
+  `php artisan migrate --force` to add the column to the existing `users` table.
+
+- **`file_put_contents(...storage/framework/sessions/...): Permission denied`**
+  and **`touch(...storage/framework/cache/laravel-excel/...): Permission denied`**
+  — the web server user cannot write to `storage/`. Re-apply the permission
+  fixes from section 5 (including `storage/framework/cache/laravel-excel`).
+
+- **`Call to undefined method UserController::studentList()`** and
+  **`Route [reports.export.excel] not defined`** — the deployed code is older
+  than this repository (both exist here). Redeploy the current code.
+
+## 9. Read the actual error
 
 If the site still fails, the real message is in one of:
 

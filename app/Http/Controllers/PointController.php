@@ -66,7 +66,7 @@ class PointController extends Controller
      */
     public function show(string $id)
     {
-        //
+        return redirect()->route('points.index');
     }
 
     /**

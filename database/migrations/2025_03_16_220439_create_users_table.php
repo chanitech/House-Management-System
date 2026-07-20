@@ -20,6 +20,7 @@ return new class extends Migration
             $table->enum('role', ['student', 'teacher', 'staff', 'parent', 'admin'])->default('student'); // Ensure 'admin' is included
             $table->foreignId('classroom_id')->nullable()->constrained()->onDelete('set null');
             $table->foreignId('house_id')->nullable()->constrained()->onDelete('set null');
+            $table->rememberToken();
             $table->timestamps();
         });
        
