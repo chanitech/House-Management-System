@@ -139,7 +139,71 @@ These exact errors were seen in `storage/logs/laravel.log` on the server:
   **`Route [reports.export.excel] not defined`** — the deployed code is older
   than this repository (both exist here). Redeploy the current code.
 
-## 9. Read the actual error
+## 9. Deploying with git
+
+### One-time setup on the server
+
+Run these in the cPanel **Terminal** (or over SSH), once:
+
+```bash
+cd /home/kassactz/public_html/a.kass.ac.tz
+
+# 1. Safety net: back up the current code and database first
+tar -czf ~/backup-$(date +%F).tar.gz . 2>/dev/null || true
+
+# 2. Turn the existing directory into a git checkout (keeps .env, storage/, vendor/)
+git init
+git remote add origin https://github.com/chanitech/House-Management-System.git
+git fetch origin main
+git checkout -f -b main origin/main
+```
+
+If the repository is private, GitHub will ask for a username and a
+**personal access token** (create one under GitHub → Settings → Developer
+settings → Fine-grained tokens, read-only access to this repo). To avoid
+retyping it, run `git config credential.helper store` once before fetching.
+
+### Reconciling the migrations table (one time)
+
+The production database was migrated with old migration filenames (the log
+shows e.g. `2027_03_16_22041_create_reports_table`), so Laravel will think the
+renamed create-table migrations are pending and fail with "table already
+exists". Check with:
+
+```bash
+php artisan migrate:status
+```
+
+For each `create_*` migration listed as **Pending** whose table already exists,
+mark it as run (phpMyAdmin → SQL, or `php artisan db`):
+
+```sql
+INSERT INTO migrations (migration, batch) VALUES
+('2025_03_16_220438_create_classrooms_table', 99),
+('2025_03_16_220438_create_houses_table', 99),
+('2025_03_16_220439_create_users_table', 99),
+('2025_03_16_220440_create_points_table', 99),
+('2025_03_16_220441_create_reports_table', 99);
+```
+
+(Only insert the ones actually shown as Pending — and optionally DELETE the
+old rows with the outdated filenames.) After that, `php artisan migrate --force`
+will run only the genuinely new migrations, such as the `remember_token` fix.
+
+### Every deploy afterwards
+
+```bash
+cd /home/kassactz/public_html/a.kass.ac.tz
+bash deploy.sh          # deploys origin/main
+```
+
+The script puts the site into maintenance mode, pulls the latest code,
+reinstalls production dependencies, regenerates the package cache, runs
+migrations, clears caches, fixes storage permissions, and brings the site
+back up. Server-side code edits are discarded on each deploy — make changes
+in git, not on the server.
+
+## 10. Read the actual error
 
 If the site still fails, the real message is in one of:
 
