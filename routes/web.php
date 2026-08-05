@@ -13,6 +13,7 @@ use App\Http\Controllers\DormitoryController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\BedController;
 use App\Http\Controllers\DormStatusController;
+use App\Http\Controllers\AIAssistantController;
 
 // Default welcome page
 Route::get('/', function () {
@@ -52,6 +53,14 @@ Route::middleware(['auth'])->group(function () {
     // Optional: If you need general exports for all students, you can keep these
     Route::get('/reports/export/excel', [ReportExportController::class, 'exportExcel'])->name('reports.export.excel');
     Route::get('/reports/export/pdf', [ReportExportController::class, 'exportPDF'])->name('reports.export.pdf');
+
+    // AI behaviour assistant
+    Route::prefix('ai-assistant')->name('ai-assistant.')->middleware('can:useAiAssistant')->group(function () {
+        Route::get('/', [AIAssistantController::class, 'index'])->name('index');
+        Route::post('/send', [AIAssistantController::class, 'sendMessage'])->name('send');
+        Route::get('/conversation/{id}', [AIAssistantController::class, 'getConversation'])->name('conversation');
+        Route::delete('/conversation/{id}', [AIAssistantController::class, 'deleteConversation'])->name('conversation.delete');
+    });
 
 });
 

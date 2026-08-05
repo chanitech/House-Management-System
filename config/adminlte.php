@@ -358,6 +358,12 @@ return [
             'icon' => 'fas fa-fw fa-chart-bar',
             'can'  => 'isAdmin',
         ],
+        [
+            'text' => 'AI Assistant',
+            'url'  => 'ai-assistant',
+            'icon' => 'fas fa-fw fa-robot',
+            'can'  => 'useAiAssistant',
+        ],
         ['header' => 'ACCOUNT SETTINGS'],
         [
             'text' => 'Profile',

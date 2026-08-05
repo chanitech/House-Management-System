@@ -28,5 +28,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('isTeacher', function (User $user) {
             return $user->role === 'teacher';
         });
+
+        Gate::define('useAiAssistant', function (User $user) {
+            return in_array($user->role, ['admin', 'teacher', 'staff']);
+        });
     }
 }
