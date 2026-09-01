@@ -43,7 +43,7 @@ class HouseController extends Controller
      */
     public function show(string $id)
     {
-        //
+        return redirect()->route('houses.index');
     }
 
     /**

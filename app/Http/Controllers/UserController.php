@@ -84,9 +84,17 @@ class UserController extends Controller
     }
 
     /**
+     * Display the specified resource.
+     */
+    public function show(User $user)
+    {
+        return redirect()->route('users.index');
+    }
+
+    /**
      * Show the form for editing the specified resource.
      */
-    public function edit(User $user) 
+    public function edit(User $user)
     {
         $classrooms = Classroom::all();
         $houses = House::all();

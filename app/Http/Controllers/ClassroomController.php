@@ -43,7 +43,7 @@ class ClassroomController extends Controller
      */
     public function show(string $id)
     {
-        //
+        return redirect()->route('classrooms.index');
     }
 
     /**
